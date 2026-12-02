@@ -161,10 +161,10 @@ function initCube(){
         rx += vx; ry += vy; vx *= .94; vy *= .94;
         if(Math.abs(vx) < .25 && Math.abs(vy) < .25 && lastInteract) nearestSnap();
       } else {
-        // dice-style tumble on two axes; eases to a stop while hovered so a side is easy to click
+        // idle turntable spin; eases to a stop while hovered so a side is easy to click
         const want = (hovering || now - lastInteract < 2200) ? 0 : 1;   // always spins, even with Windows animations turned off
         spin += (want - spin) * Math.min(1, dt * .004);
-        if(spin > .002){ ry += dt * .055 * spin; rx += dt * .032 * spin; }
+        if(spin > .002){ ry -= dt * .03 * spin; const tilt = -18 + 360*Math.round((rx + 18)/360); rx += (tilt - rx) * Math.min(1, dt * .003) * spin; }   // slow turn in one direction at a gentle fixed tilt
       }
     }
     apply();
