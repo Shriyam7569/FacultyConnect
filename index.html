@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/intro.css">
 <link rel="stylesheet" href="css/polish.css">
 <link rel="stylesheet" href="css/theme.css">
-<script>try{var t=localStorage.getItem('fc_theme');if(t==='white'||t==='black')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>try{var m=localStorage.getItem('fc_mode');if(m==='dark'||(!m&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-mode','dark');}catch(e){}</script>
 </head>
 <body>
 
@@ -197,11 +197,9 @@
   </footer>
 </div>
 
-<div id="theme-switch" role="group" aria-label="Colour theme">
-  <span class="ts-label">Theme</span>
-  <button type="button" data-set-theme="plum" aria-pressed="false" title="Colour theme"><span class="sw sw--plum" aria-hidden="true"></span><span class="ts-name">Colour</span></button>
-  <button type="button" data-set-theme="white" aria-pressed="false" title="White theme"><span class="sw sw--white" aria-hidden="true"></span><span class="ts-name">White</span></button>
-  <button type="button" data-set-theme="black" aria-pressed="false" title="Black theme"><span class="sw sw--black" aria-hidden="true"></span><span class="ts-name">Black</span></button>
+<div id="theme-switch" role="group" aria-label="Light or dark theme">
+  <button type="button" data-set-mode="light" aria-pressed="true" title="Light theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="ts-name">Light</span></button>
+  <button type="button" data-set-mode="dark" aria-pressed="false" title="Dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><span class="ts-name">Dark</span></button>
 </div>
 
 <div id="toast" role="status" aria-live="polite"><span class="tdot"></span><span id="toast-text"></span></div>

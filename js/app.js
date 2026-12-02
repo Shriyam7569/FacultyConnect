@@ -1404,9 +1404,8 @@ function paletteActions(){
     {icon:'&#10022;', label:'Find my faculty (AI match)', run:()=>navigate('match')},
     {icon:'&#9993;', label:'Open messages', run:()=>navigate('messages')},
     {icon:'&#128172;', label:'Open helpdesk chat', run:()=>toggleChat(true)},
-    {icon:'&#9711;', label:'Theme: White', run:()=>setTheme('white')},
-    {icon:'&#9679;', label:'Theme: Black', run:()=>setTheme('black')},
-    {icon:'&#9680;', label:'Theme: Colour', run:()=>setTheme('plum')}
+    {icon:'&#9788;', label:'Theme: Light', run:()=>setTheme('light')},
+    {icon:'&#9790;', label:'Theme: Dark', run:()=>setTheme('dark')}
   ];
 }
 function buildPaletteItems(q){

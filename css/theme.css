@@ -1,49 +1,27 @@
-/* FacultyConnect — BLACK & WHITE THEMES
-   data-theme="plum"  : original colour palette
-   data-theme="white" : pure black-on-white, everything greyscale
-   data-theme="black" : pure white-on-black (the white theme, inverted; photos flipped back) */
+/* FacultyConnect — LIGHT & DARK THEMES
+   default (no data-mode) : light, the original plum & marigold palette
+   data-mode="dark"       : the same palette flipped to dark. Colours keep their hue
+                            (invert + 180deg hue turn); photos, the cube and already-dark
+                            panels are flipped back so they look exactly as in light mode. */
 
-/* shared monochrome palette (both B&W themes start from this) */
-:root[data-theme="white"],:root[data-theme="black"]{
-  --bg:#FFFFFF; --bg-2:#F2F2F2; --card:#F4F4F4; --card-hover:#EAEAEA;
-  --ink:#0A0A0A; --ink-2:#3D3D3D; --ink-3:#6E6E6E; --line:#D9D9D9; --line-strong:#0A0A0A;
-  --green:#1F1F1F; --green-deep:#0A0A0A; --green-ink:#F5F5F5;
-  --primary-rgb:31,31,31; --deep-rgb:10,10,10; --on-dark-rgb:245,245,245;
-  --accent:#0A0A0A; --accent-deep:#333333; --accent-soft:rgba(0,0,0,.08); --salmon:#FFFFFF;
-  --live:#0A0A0A; --live-soft:rgba(0,0,0,.1);
-  --ok:#0A0A0A; --ok-soft:rgba(0,0,0,.08); --warn:#3D3D3D; --warn-soft:rgba(0,0,0,.08); --err:#0A0A0A; --err-soft:rgba(0,0,0,.1);
-  --header-bg:#0A0A0A; --header-ink:#FFFFFF; --header-dim:rgba(255,255,255,.62); --header-line:rgba(255,255,255,.16);
-  --ticker-bg:#0A0A0A; --ticker-ink:#FFFFFF;
-  --dept-color:#0A0A0A;
-}
-:root[data-theme="white"] body,:root[data-theme="black"] body{background-image:none;}
-/* hard-coded colours (gold glows, plum gradients, photos) are caught by a page-wide greyscale */
-:root[data-theme="white"]{filter:grayscale(1);}
-:is(:root[data-theme="white"],:root[data-theme="black"]) #topbar :is(.logo-tile,.user-avatar){background:#FFFFFF;color:#0A0A0A;}
+:root[data-mode="dark"]{filter:invert(1) hue-rotate(180deg);background:#fff;}
+:root[data-mode="dark"] :is(img,video,.lv-photo,.dh-photo,.face,.cta-banner,.photo-banner,#login-visual,#topbar,.progress-card,.chat-head,#chat-fab,.cube-glow,.cube-ring,.ix),
+:root[data-mode="dark"] :is(.dash-hero,#view-directory .index-head)::before{filter:invert(1) hue-rotate(180deg);}
+/* don't flip twice inside something already flipped back */
+:root[data-mode="dark"] :is(.face,.cta-banner,.photo-banner,#login-visual,#topbar,.progress-card,.chat-head,#chat-fab) :is(img,video,.lv-photo){filter:none;}
+:root[data-mode="dark"] .cube-shadow{opacity:.25;}
+:root[data-mode="dark"] body{background-image:none;}
 
-/* black: invert the white theme, then flip photos and the cube back so they aren't negatives */
-:root[data-theme="black"]{filter:invert(1) grayscale(1);background:#FFFFFF;}
-:root[data-theme="black"] :is(img,video,.lv-photo,.dh-photo,.face,.cta-banner,.photo-banner,#login-visual,#topbar),
-:root[data-theme="black"] :is(.dash-hero,#view-directory .index-head)::before{filter:invert(1);}
-:root[data-theme="black"] :is(.face,.cta-banner,.photo-banner,#login-visual,#topbar) :is(img,video,.lv-photo){filter:none;}
-:root[data-theme="black"] #topbar{border-bottom:1px solid rgba(0,0,0,.25);}
-:root[data-theme="black"] :is(.cube-shadow,.cube-glow){opacity:.35;}
-:root[data-theme="black"] ::selection{background:#0A0A0A;color:#fff;}
-
-/* ---------- theme switcher (floating, bottom-left) ---------- */
+/* ---------- light / dark switch (floating, bottom-left) ---------- */
 #theme-switch{position:fixed;left:24px;bottom:28px;z-index:140;display:flex;align-items:center;gap:2px;padding:4px;background:var(--bg);border:1px solid var(--line-strong);box-shadow:0 10px 30px -14px rgba(0,0,0,.45);font-family:var(--mono);}
-#theme-switch .ts-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:0 8px 0 6px;}
-#theme-switch button{display:inline-flex;align-items:center;gap:7px;border:none;background:transparent;color:var(--ink-2);padding:8px 11px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s;}
+#theme-switch button{display:inline-flex;align-items:center;gap:7px;border:none;background:transparent;color:var(--ink-2);padding:8px 12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s;}
 #theme-switch button:hover{color:var(--ink);background:var(--card);}
 #theme-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);}
-#theme-switch .sw{width:12px;height:12px;border-radius:50%;border:1px solid currentColor;flex-shrink:0;}
-#theme-switch .sw--plum{background:linear-gradient(135deg,#4A2352 50%,#F2B544 50%);}
-#theme-switch .sw--white{background:#fff;}
-#theme-switch .sw--black{background:#0A0A0A;}
+#theme-switch .ic{width:15px;height:15px;}
 @media (max-width:720px){
   #theme-switch{left:12px;bottom:16px;}
-  #theme-switch .ts-label,#theme-switch .ts-name{display:none;}
-  #theme-switch button{padding:9px;}
-  #theme-switch .sw{width:16px;height:16px;}
+  #theme-switch .ts-name{display:none;}
+  #theme-switch button{padding:10px;}
+  #theme-switch .ic{width:17px;height:17px;}
 }
 @media print{#theme-switch{display:none;}}
