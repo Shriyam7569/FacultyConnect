@@ -162,7 +162,7 @@ function initCube(){
         if(Math.abs(vx) < .25 && Math.abs(vy) < .25 && lastInteract) nearestSnap();
       } else {
         // dice-style tumble on two axes; eases to a stop while hovered so a side is easy to click
-        const want = (hovering || now - lastInteract < 2200) ? 0 : (REDUCED ? .45 : 1);
+        const want = (hovering || now - lastInteract < 2200) ? 0 : 1;   // always spins, even with Windows animations turned off
         spin += (want - spin) * Math.min(1, dt * .004);
         if(spin > .002){ ry += dt * .055 * spin; rx += dt * .032 * spin; }
       }
