@@ -2,6 +2,10 @@
 // GEMINI_API_KEY environment variable (Vercel → Project Settings → Environment Variables).
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const FALLBACK = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash';
+// If a model doesn't answer in time (or errors), step DOWN to lighter, faster models first;
+// the bigger FALLBACK model is only the last resort. Override with GEMINI_LOWER_MODELS="a,b".
+const LOWER = (process.env.GEMINI_LOWER_MODELS || 'gemini-3.1-flash-lite,gemini-2.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
+const CHAIN = [...new Set([MODEL, ...LOWER, FALLBACK])];
 const MAX_BODY_CHARS = 6_000_000;           // ~4.5 MB of base64 file data
 const DAILY_LIMIT = 40;                      // questions per visitor per day (best-effort, per warm instance)
 const hits = new Map();
@@ -78,8 +82,10 @@ module.exports = async (req, res) => {
       } catch (e) { clearTimeout(timer); throw e; }
     };
     let s = null;
-    try { s = await open(MODEL, 6000); } catch (e) { s = null; }
-    if (!s) { try { s = await open(FALLBACK, 25000); } catch (e) { return res.status(502).json({ error: 'Could not reach the AI service.' }); } }
+    for (let i = 0; i < CHAIN.length && !s; i++) {             // no first words within a few seconds: next, lighter model
+      try { s = await open(CHAIN[i], i === CHAIN.length - 1 ? 15000 : 5000); } catch (e) { s = null; }
+    }
+    if (!s) return res.status(502).json({ error: 'Could not reach the AI service.' });
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     let wrote = false;
     try {
@@ -92,9 +98,17 @@ module.exports = async (req, res) => {
   }
 
   try {
-    let r;
-    try { r = await post(MODEL, false, fast, AbortSignal.timeout(8000)); if (r.status === 400 && fast) r = await post(MODEL, false, false, AbortSignal.timeout(8000)); } catch (e) { r = null; }
-    if (!r || r.status === 503 || r.status === 429) r = await post(FALLBACK, false, false, AbortSignal.timeout(25000));
+    let r = null;
+    const budget = [15000, 11000, 9000, 18000];                 // stays inside Vercel's 60 s limit
+    for (let i = 0; i < CHAIN.length; i++) {                   // not responding or erroring: next, lighter model
+      const ms = budget[Math.min(i, budget.length - 1)];
+      try {
+        r = await post(CHAIN[i], false, fast, AbortSignal.timeout(ms));
+        if (r.status === 400 && fast) r = await post(CHAIN[i], false, false, AbortSignal.timeout(ms));
+      } catch (e) { r = null; }
+      if (r && r.ok) break;
+    }
+    if (!r) return res.status(502).json({ error: 'The AI service is not responding right now — try again in a moment.' });
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'The AI service returned an error.' });
     const text = (((j.candidates || [])[0] || {}).content || {}).parts;
