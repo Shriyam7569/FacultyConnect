@@ -1275,22 +1275,33 @@ function addChatSuggestTo(body, list, onPick){
   body.appendChild(wrap);
   body.scrollTop = body.scrollHeight;
 }
+/* sends a question and streams the reply into a bubble as it is written */
+async function runChat(body, text, focusFid){
+  addChatMsgTo(body, 'user', text);
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-msg bot typing-dots';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+  body.appendChild(bubble);
+  body.scrollTop = body.scrollHeight;
+  const show = t => {
+    if(bubble.classList.contains('typing-dots')){ bubble.classList.remove('typing-dots'); }
+    bubble.textContent = t;
+    const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
+    if(nearBottom) body.scrollTop = body.scrollHeight;
+  };
+  let answer = await streamAgentHelp(text, focusFid ? findFaculty(focusFid) : null, show).catch(()=>null);
+  if(!answer) answer = await getSmartAnswer(text, focusFid, true).catch(()=>null);
+  if(!answer) answer = ruleBasedAnswer(text);
+  show(answer);
+  body.scrollTop = body.scrollHeight;
+  return answer;
+}
 async function sendChat(){
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if(!text) return;
-  const body = document.getElementById('chat-body');
-  addChatMsgTo(body, 'user', text);
   input.value = '';
-  const typing = document.createElement('div');
-  typing.className = 'chat-msg bot typing-dots';
-  typing.innerHTML = '<span></span><span></span><span></span>';
-  body.appendChild(typing);
-  body.scrollTop = body.scrollHeight;
-  let answer = await getSmartAnswer(text).catch(()=>null);
-  if(!answer) answer = ruleBasedAnswer(text);
-  typing.remove();
-  addChatMsgTo(body, 'bot', answer);
+  const answer = await runChat(document.getElementById('chat-body'), text);
   const lg = loadHelpLog(); lg.push({who:'user',text}, {who:'bot',text:answer}); saveHelpLog(lg);
 }
 function renderInlineChatGreeting(f){
@@ -1304,17 +1315,8 @@ async function sendInlineChat(fid){
   const body = document.getElementById('inline-chat-body');
   const text = input.value.trim();
   if(!text) return;
-  addChatMsgTo(body, 'user', text);
   input.value = '';
-  const typing = document.createElement('div');
-  typing.className = 'chat-msg bot typing-dots';
-  typing.innerHTML = '<span></span><span></span><span></span>';
-  body.appendChild(typing);
-  body.scrollTop = body.scrollHeight;
-  let answer = await getSmartAnswer(text, fid).catch(()=>null);
-  if(!answer) answer = ruleBasedAnswer(text);
-  typing.remove();
-  addChatMsgTo(body, 'bot', answer);
+  await runChat(body, text, fid);
 }
 function facultySummaryForBot(){
   return FACULTY.map(f=>`${f.name} (${f.role}, ${f.dept}) — office ${f.office}, hours ${f.officeHours}, email ${f.email}. Research: ${f.research.map(r=>r.name.replace('/','')).join(', ')}. Teaches: ${f.teaching.map(t=>t.code+' '+t.name).join(', ')}. Assignments: ${(f.assignments||[]).map(a=>a.title+' (due '+a.due+', '+a.status+')').join('; ') || 'none posted'}.`).join('\n');
@@ -1333,8 +1335,24 @@ async function askAgentHelp(text, focus){
   }catch(e){}
   return null;
 }
-async function getSmartAnswer(text, focusFid){
-  const viaAgent = await askAgentHelp(text, focusFid ? findFaculty(focusFid) : null);
+async function streamAgentHelp(text, focus, onText){
+  const r = await fetch('/api/study', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode:'help', stream:true, question:text, text:helpSiteData(focus), title:'site', history:helpHistory})});
+  if(!r.ok || !r.body || !/text\/plain/.test(r.headers.get('content-type')||'')) return null;
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let out = '';
+  for(;;){
+    const {value, done} = await reader.read();
+    if(done) break;
+    out += dec.decode(value, {stream:true});
+    if(out.trim()) onText(out);
+  }
+  out = out.trim();
+  if(!out) return null;
+  helpHistory.push({role:'user',text}, {role:'model',text:out}); helpHistory = helpHistory.slice(-8);
+  return out;
+}
+async function getSmartAnswer(text, focusFid, skipAgent){
+  const viaAgent = skipAgent ? null : await askAgentHelp(text, focusFid ? findFaculty(focusFid) : null);
   if(viaAgent) return viaAgent;
   if(!sampleCap){ try{ sampleCap = await claude.use('sample'); }catch(e){ sampleCap=null; } }
   if(!sampleCap) return null;
@@ -1385,7 +1403,10 @@ function paletteActions(){
     {icon:'&#9776;', label:'Browse directory', run:()=>navigate('directory')},
     {icon:'&#10022;', label:'Find my faculty (AI match)', run:()=>navigate('match')},
     {icon:'&#9993;', label:'Open messages', run:()=>navigate('messages')},
-    {icon:'&#128172;', label:'Open helpdesk chat', run:()=>toggleChat(true)}
+    {icon:'&#128172;', label:'Open helpdesk chat', run:()=>toggleChat(true)},
+    {icon:'&#9711;', label:'Theme: White', run:()=>setTheme('white')},
+    {icon:'&#9679;', label:'Theme: Black', run:()=>setTheme('black')},
+    {icon:'&#9680;', label:'Theme: Colour', run:()=>setTheme('plum')}
   ];
 }
 function buildPaletteItems(q){

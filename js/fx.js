@@ -143,8 +143,12 @@ function initCube(){
     setTimeout(()=>f.go(), 420);
   }
 
+  let lastT = 0, spin = 0, hovering = false;
+  scene.addEventListener('pointerenter', e=>{ if(e.pointerType === 'mouse') hovering = true; });
+  scene.addEventListener('pointerleave', ()=>{ hovering = false; });
   function loop(now){
     requestAnimationFrame(loop);
+    const dt = lastT ? Math.min(50, now - lastT) : 16; lastT = now;
     if(scene.offsetParent === null) return;           // dashboard hidden: idle
     if(snapping){
       const p = Math.min(1, (now - snapping.t0)/snapping.dur);
@@ -156,9 +160,11 @@ function initCube(){
       if(Math.abs(vx) > .05 || Math.abs(vy) > .05){
         rx += vx; ry += vy; vx *= .94; vy *= .94;
         if(Math.abs(vx) < .25 && Math.abs(vy) < .25 && lastInteract) nearestSnap();
-      } else if(!REDUCED && now - lastInteract > 3500){
-        ry += .18;                                     // idle auto-spin
-        rx += ((-22) - rx) * .01;                      // drift back to a nice viewing angle
+      } else {
+        // dice-style tumble on two axes; eases to a stop while hovered so a side is easy to click
+        const want = (hovering || now - lastInteract < 2200) ? 0 : (REDUCED ? .45 : 1);
+        spin += (want - spin) * Math.min(1, dt * .004);
+        if(spin > .002){ ry += dt * .055 * spin; rx += dt * .032 * spin; }
       }
     }
     apply();

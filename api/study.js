@@ -55,18 +55,72 @@ module.exports = async (req, res) => {
     .map(h => ({ role: h.role, parts: [{ text: String(h.text).slice(0, 4000) }] }));
   contents.push({ role: 'user', parts });
 
-  const payload = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.4, maxOutputTokens: mode === 'help' ? 900 : 1800 } });
-  const ask = (m, ms) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: payload, signal: AbortSignal.timeout(ms || 20000) });
+  const fast = mode === 'help';     // helpdesk chat: keep thinking minimal so replies start quickly
+  const body = (thinking) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents,
+    generationConfig: Object.assign({ temperature: 0.4, maxOutputTokens: fast ? 900 : 1800 }, thinking ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : {}) });
+  const url = (m, stream) => 'https://generativelanguage.googleapis.com/v1beta/models/' + m + (stream ? ':streamGenerateContent?alt=sse' : ':generateContent');
+  const post = (m, stream, thinking, signal) => fetch(url(m, stream), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(thinking), signal });
+
+  /* ---------- streaming (helpdesk chat): words appear as soon as the model writes them ---------- */
+  if (b.stream === true) {
+    const open = async (m, firstMs) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), firstMs);       // no first words in time: give up on this model
+      try {
+        let r = await post(m, true, fast, ctrl.signal);
+        if (r.status === 400 && fast) r = await post(m, true, false, ctrl.signal);   // model without thinking levels
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); }
+        const it = sseText(r.body);
+        const first = await it.next();
+        clearTimeout(timer);
+        const cap = setTimeout(() => ctrl.abort(), 50000);
+        return { first, it, done: () => clearTimeout(cap) };
+      } catch (e) { clearTimeout(timer); throw e; }
+    };
+    let s = null;
+    try { s = await open(MODEL, 6000); } catch (e) { s = null; }
+    if (!s) { try { s = await open(FALLBACK, 25000); } catch (e) { return res.status(502).json({ error: 'Could not reach the AI service.' }); } }
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    let wrote = false;
+    try {
+      if (!s.first.done && s.first.value) { res.write(s.first.value); wrote = true; }
+      for (let n = await s.it.next(); !n.done; n = await s.it.next()) { if (n.value) { res.write(n.value); wrote = true; } }
+    } catch (e) { /* stream cut off: keep what was sent */ }
+    s.done();
+    if (!wrote) res.write('I could not produce an answer for that — try rephrasing.');
+    return res.end();
+  }
+
   try {
     let r;
-    try { r = await ask(MODEL, 8000); } catch (e) { r = null; }          // stalled or failed: use the lighter model
-    if (!r || r.status === 503 || r.status === 429) r = await ask(FALLBACK, 25000);
+    try { r = await post(MODEL, false, fast, AbortSignal.timeout(8000)); if (r.status === 400 && fast) r = await post(MODEL, false, false, AbortSignal.timeout(8000)); } catch (e) { r = null; }
+    if (!r || r.status === 503 || r.status === 429) r = await post(FALLBACK, false, false, AbortSignal.timeout(25000));
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'The AI service returned an error.' });
     const text = (((j.candidates || [])[0] || {}).content || {}).parts;
-    const answer = (text || []).map(p => p.text || '').join('').trim();
+    const answer = (text || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
     return res.status(200).json({ answer: answer || 'I could not produce an answer for that — try rephrasing.' });
   } catch (e) {
     return res.status(502).json({ error: 'Could not reach the AI service.' });
   }
 };
+
+/* Reads Gemini's server-sent events and yields just the answer text. */
+async function* sseText(stream) {
+  const reader = stream.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      let j; try { j = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+      const t = parts.filter(p => !p.thought).map(p => p.text || '').join('');
+      if (t) yield t;
+    }
+  }
+}

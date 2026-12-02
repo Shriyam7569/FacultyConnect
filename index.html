@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/intro.css">
 <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/theme.css">
+<script>try{var t=localStorage.getItem('fc_theme');if(t==='white'||t==='black')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
 
@@ -195,6 +197,13 @@
   </footer>
 </div>
 
+<div id="theme-switch" role="group" aria-label="Colour theme">
+  <span class="ts-label">Theme</span>
+  <button type="button" data-set-theme="plum" aria-pressed="false" title="Colour theme"><span class="sw sw--plum" aria-hidden="true"></span><span class="ts-name">Colour</span></button>
+  <button type="button" data-set-theme="white" aria-pressed="false" title="White theme"><span class="sw sw--white" aria-hidden="true"></span><span class="ts-name">White</span></button>
+  <button type="button" data-set-theme="black" aria-pressed="false" title="Black theme"><span class="sw sw--black" aria-hidden="true"></span><span class="ts-name">Black</span></button>
+</div>
+
 <div id="toast" role="status" aria-live="polite"><span class="tdot"></span><span id="toast-text"></span></div>
 
 <button id="chat-fab" aria-label="Open helpdesk chat" onclick="toggleChat(true)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 01-12.3 7.5L3 21l2-5.7A8.5 8.5 0 1121 11.5z"/></svg><span>Helpdesk</span></button>
@@ -228,5 +237,6 @@
 <script src="js/sync.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/intro.js"></script>
+<script src="js/theme.js"></script>
 </body>
 </html>
