@@ -1,4 +1,4 @@
-/* FacultyConnect — light / dark mode. Saved per browser; first visit follows the device setting. */
+/* FacultyConnect — light / dark mode. Light by default; dark only after the visitor picks it (saved per browser). */
 (function(){
   const BAR = {light:'#2F1535', dark:'#1A0B1E'};
   function current(){ return document.documentElement.getAttribute('data-mode')==='dark' ? 'dark' : 'light'; }
