@@ -52,8 +52,8 @@
         <h2>Sign in.</h2>
         <p class="sub" id="signin-sub">Use your university email and roll number.</p>
         <div class="auth-error hidden" id="signin-error" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></div>
-        <div class="field"><label for="login-email">Username</label><input id="login-email" type="email" inputmode="email" placeholder="e.g. rsood_be22@thapar.edu" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
-        <div class="field"><label for="login-id" id="login-id-label">Roll number</label><input id="login-id" type="text" placeholder="e.g. 102203045" autocomplete="current-password" spellcheck="false"></div>
+        <div class="field"><label for="login-email">Username</label><input id="login-email" type="email" inputmode="email" placeholder="e.g. rsood_be22@thapar.edu" autocomplete="username" autocapitalize="off" spellcheck="false"><small class="field-hint" id="login-email-hint"></small></div>
+        <div class="field"><label for="login-id" id="login-id-label">Roll number</label><input id="login-id" type="text" placeholder="e.g. 102203045" autocomplete="current-password" spellcheck="false"><small class="field-hint" id="login-id-hint"></small></div>
         <button class="btn btn-dark btn-block btn-split" id="signin-btn" type="submit"><span>Sign in</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
         <div class="auth-or"><span>or</span></div>
         <button class="btn btn-ghost btn-block" type="button" id="demo-btn" onclick="demoLogin()">Continue with demo student account</button>
@@ -66,10 +66,9 @@
         <h2>Create account.</h2>
         <p class="sub" id="signup-sub">Sign up once, then sign in with your email and roll number.</p>
         <div class="auth-error hidden" id="signup-error" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></div>
-        <div class="field"><label for="su-name">Full name</label><input id="su-name" type="text" placeholder="e.g. Ritika Sood" autocomplete="name"></div>
+        <div class="field"><label for="su-name">Full name</label><input id="su-name" type="text" placeholder="e.g. Ritika Sood" autocomplete="name"><small class="field-hint" id="su-name-hint"></small></div>
         <div class="field"><label for="su-email">University email</label><input id="su-email" type="email" inputmode="email" placeholder="e.g. rsood_be22@thapar.edu" autocomplete="email" autocapitalize="off" spellcheck="false"><small class="field-hint" id="su-email-hint"></small></div>
-        <div class="field"><label for="su-id" id="su-id-label">Roll number</label><input id="su-id" type="text" placeholder="e.g. 102203045" autocomplete="new-password" spellcheck="false"></div>
-        <div class="field faculty-picker" id="faculty-picker-field"><label for="faculty-picker">Which profile do you manage?</label><select id="faculty-picker"></select></div>
+        <div class="field"><label for="su-id" id="su-id-label">Roll number</label><input id="su-id" type="text" placeholder="e.g. 102203045" autocomplete="new-password" spellcheck="false"><small class="field-hint" id="su-id-hint"></small></div>
         <button class="btn btn-dark btn-block btn-split" id="signup-btn" type="submit"><span>Create account</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
         <p class="auth-switch">Already have an account? <button type="button" class="link-btn" onclick="showAuthView('signin')">Sign in</button></p>
       </form>

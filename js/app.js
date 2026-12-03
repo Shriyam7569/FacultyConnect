@@ -148,11 +148,14 @@ function setLoginRole(r){
   document.getElementById('signin-sub').textContent = 'Use your university email and ' + idWord() + '.';
   document.getElementById('signup-sub').textContent = 'Sign up once, then sign in with your email and ' + idWord() + '.';
   document.getElementById('demo-btn').textContent = 'Continue with demo ' + r + ' account';
-  document.getElementById('faculty-picker-field').style.display = r==='faculty' ? 'block' : 'none';
   clearAuthErrors();
 }
-function populateFacultyPicker(){ document.getElementById('faculty-picker').innerHTML = FACULTY.map(f=>`<option value="${f.id}">${f.name} — ${f.dept}</option>`).join(''); }
-populateFacultyPicker();
+// faculty accounts are matched to their profile by email, then by name
+function profileFor(email, name){
+  const e = String(email||'').toLowerCase(), n = String(name||'').toLowerCase().replace(/^(dr\.?|prof\.?)\s+/,'').trim();
+  const f = FACULTY.find(x=> String(x.email||'').toLowerCase()===e) || FACULTY.find(x=> x.name.toLowerCase().replace(/^(dr\.?|prof\.?)\s+/,'').trim()===n);
+  return (f || FACULTY[0]).id;
+}
 
 function showAuthView(v){
   document.getElementById('signin-view').classList.toggle('hidden', v!=='signin');
@@ -163,14 +166,20 @@ function showAuthView(v){
 function clearAuthErrors(){
   document.querySelectorAll('.auth-error').forEach(e=>e.classList.add('hidden'));
   document.querySelectorAll('#login-screen .field.invalid').forEach(f=>f.classList.remove('invalid'));
+  document.querySelectorAll('#login-screen .field-hint').forEach(h=>h.textContent='');
   document.querySelectorAll('#login-screen [aria-invalid]').forEach(i=>i.removeAttribute('aria-invalid'));
 }
 function authError(view, msg, inputIds){
   const box = document.getElementById(view+'-error');
   box.querySelector('span').textContent = msg; box.classList.remove('hidden');
   box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
-  (inputIds||[]).forEach(id=>{ const i = document.getElementById(id); if(!i) return; i.setAttribute('aria-invalid','true'); i.closest('.field').classList.add('invalid'); });
-  const firstBad = (inputIds||[]).map(id=>document.getElementById(id)).find(Boolean); if(firstBad) firstBad.focus();
+  const fields = Array.isArray(inputIds) ? Object.fromEntries((inputIds||[]).map(id=>[id,''])) : (inputIds||{});
+  Object.entries(fields).forEach(([id,m])=>{
+    const i = document.getElementById(id); if(!i) return;
+    i.setAttribute('aria-invalid','true'); i.closest('.field').classList.add('invalid');
+    const h = document.getElementById(id+'-hint'); if(h) h.textContent = m || '';
+  });
+  const firstBad = Object.keys(fields).map(id=>document.getElementById(id)).find(Boolean); if(firstBad) firstBad.focus();
 }
 function setBusy(btnId, busy, label){
   const b = document.getElementById(btnId); b.disabled = busy; b.classList.toggle('busy', busy);
@@ -184,7 +193,7 @@ async function authCall(payload){
 function enterApp(user){
   state.loggedIn = true; state.role = user.role; state.name = user.name;
   state.email = user.email || ''; state.idNum = user.idNum || '';
-  state.managingId = user.role==='faculty' ? (user.profileId || FACULTY[0].id) : null;
+  state.managingId = user.role==='faculty' ? (user.profileId || profileFor(user.email, user.name)) : null;
   state.demo = !!user.demo;
   persist();
   if(typeof window.playIntro === 'function') window.playIntro(state.name, state.role);   // cap intro over the dashboard
@@ -195,17 +204,25 @@ async function doLogin(){
   clearAuthErrors();
   const email = document.getElementById('login-email').value.trim();
   const id = document.getElementById('login-id').value.trim();
-  if(!email || !id){                                   // error 1: missing username / roll number
-    return authError('signin', 'Please enter your username and ' + idWord() + '.', [!email && 'login-email', !id && 'login-id'].filter(Boolean));
-  }
+  const Id = idWord().charAt(0).toUpperCase() + idWord().slice(1);
+  if(!email && !id) return authError('signin', 'Please enter your username and ' + idWord() + '.', {'login-email':'Username is required.', 'login-id': Id + ' is required.'});
+  if(!email) return authError('signin', 'Please enter your username.', {'login-email':'Username is required.'});
+  if(!id) return authError('signin', 'Please enter your ' + idWord() + '.', {'login-id': Id + ' is required.'});
+  if(!EMAIL_RE.test(email)) return authError('signin', 'Your username is your email address, like name@thapar.edu.', {'login-email':'Enter your email address as the username.'});
   setBusy('signin-btn', true, 'Sign in');
   let res;
   try{ res = await authCall({action:'login', role:loginRole, email, id}); }
   catch(e){ res = {ok:false, error:'Can\'t reach the server. Check your connection, or use the demo account.'}; }
   setBusy('signin-btn', false, 'Sign in');
-  if(!res.ok || !res.user){                            // error 2: invalid credentials
-    const msg = res.code==='missing' ? 'Please enter your username and ' + idWord() + '.' : (res.error || 'Invalid credentials. Check your username and ' + idWord() + '.');
-    return authError('signin', msg, ['login-email','login-id']);
+  if(!res.ok || !res.user){                            // invalid username / invalid roll number
+    const byCode = {
+      invalid_username: {'login-email':'No account found with this username.'},
+      bad_username: {'login-email':'Enter your email address as the username.'},
+      invalid_id: {'login-id':'Incorrect ' + idWord() + '.'},
+      missing_username: {'login-email':'Username is required.'},
+      missing_id: {'login-id': Id + ' is required.'}
+    };
+    return authError('signin', res.error || 'Invalid credentials. Check your username and ' + idWord() + '.', byCode[res.code] || ['login-email','login-id']);
   }
   enterApp({...res.user, idNum: id});
 }
@@ -215,19 +232,23 @@ async function doSignup(){
   const name = document.getElementById('su-name').value.trim();
   const email = document.getElementById('su-email').value.trim();
   const id = document.getElementById('su-id').value.trim();
-  const profileId = loginRole==='faculty' ? document.getElementById('faculty-picker').value : null;
-  const missing = [!name && 'su-name', !email && 'su-email', !id && 'su-id'].filter(Boolean);
-  if(missing.length) return authError('signup', 'Please fill in all fields.', missing);
-  if(!EMAIL_RE.test(email)) return authError('signup', 'Enter a valid email address, like name@thapar.edu.', ['su-email']);
-  if(loginRole==='student' && !/^\d{6,12}$/.test(id)) return authError('signup', 'Roll number should be 6–12 digits.', ['su-id']);
-  if(loginRole==='faculty' && !/^[A-Za-z]{2,5}-?\d{2,8}$/.test(id)) return authError('signup', 'Employee ID should look like FAC-2091.', ['su-id']);
+  const profileId = loginRole==='faculty' ? profileFor(email, name) : null;
+  const Id = idWord().charAt(0).toUpperCase() + idWord().slice(1);
+  const missing = {};
+  if(!name) missing['su-name'] = 'Full name is required.';
+  if(!email) missing['su-email'] = 'Email is required.';
+  if(!id) missing['su-id'] = Id + ' is required.';
+  if(Object.keys(missing).length) return authError('signup', 'Please fill in all fields.', missing);
+  if(!EMAIL_RE.test(email)) return authError('signup', 'Enter a valid email address, like name@thapar.edu.', {'su-email':'That doesn\'t look like a valid email address.'});
+  if(loginRole==='student' && !/^\d{6,12}$/.test(id)) return authError('signup', 'Roll number should be 6–12 digits.', {'su-id':'Use digits only, e.g. 102203045.'});
+  if(loginRole==='faculty' && !/^[A-Za-z]{2,5}-?\d{2,8}$/.test(id)) return authError('signup', 'Employee ID should look like FAC-2091.', {'su-id':'Format: letters, dash, numbers (FAC-2091).'});
   setBusy('signup-btn', true, 'Create account');
   let res;
   try{ res = await authCall({action:'signup', role:loginRole, name, email, id, profileId}); }
   catch(e){ res = {ok:false, error:'Can\'t reach the server. Check your connection and try again.'}; }
   setBusy('signup-btn', false, 'Create account');
   if(!res.ok || !res.user){
-    const map = {name:'su-name', email:'su-email', id:'su-id', profile:'faculty-picker'};
+    const map = {name:'su-name', email:'su-email', id:'su-id'};
     return authError('signup', res.error || 'Could not create the account. Try again.', res.field ? [map[res.field]] : []);
   }
   showToast('Account created — welcome, ' + res.user.name.split(' ')[0] + '!');
@@ -249,6 +270,7 @@ document.getElementById('su-email').addEventListener('blur', e=>{
 });
 ['login-email','login-id','su-name','su-email','su-id'].forEach(id=> document.getElementById(id).addEventListener('input', e=>{
   e.target.removeAttribute('aria-invalid'); e.target.closest('.field').classList.remove('invalid');
+  const h = document.getElementById(e.target.id+'-hint'); if(h) h.textContent = '';
 }));
 function doLogout(){
   state = {loggedIn:false, role:null, name:'', email:'', idNum:'', managingId:null};

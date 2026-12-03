@@ -42,15 +42,18 @@ module.exports = async (req, res) => {
       if (role === 'student' && !ROLL_RE.test(id)) return res.status(400).json({ error: 'Roll number should be 6–12 digits.', field: 'id' });
       if (role === 'faculty' && !EMP_RE.test(id)) return res.status(400).json({ error: 'Employee ID should look like FAC-2091.', field: 'id' });
       const profileId = role === 'faculty' ? String(b.profileId || '').slice(0, 80) || null : null;
-      if (role === 'faculty' && !profileId) return res.status(400).json({ error: 'Choose the profile you manage.', field: 'profile' });
       const user = { email, role, name, id_hash: hashId(id), profile_id: profileId };
       if (!(await db.addUser(user))) return res.status(409).json({ error: 'An account with this email already exists. Sign in instead.', field: 'email' });
       return res.status(201).json({ user: pub(user) });
     }
     if (b.action === 'login') {
-      if (!email || !id) return res.status(400).json({ error: `Please enter your username and ${idName}.`, code: 'missing' });
-      const u = EMAIL_RE.test(email) ? await db.getUser(email) : null;
-      if (!u || u.role !== role || !checkId(id, u.id_hash)) return res.status(401).json({ error: `Invalid credentials. Check your username and ${idName}.`, code: 'invalid' });
+      if (!email && !id) return res.status(400).json({ error: `Please enter your username and ${idName}.`, code: 'missing_both' });
+      if (!email) return res.status(400).json({ error: 'Please enter your username.', code: 'missing_username' });
+      if (!id) return res.status(400).json({ error: `Please enter your ${idName}.`, code: 'missing_id' });
+      if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Your username is your email address, like name@thapar.edu.', code: 'bad_username' });
+      const u = await db.getUser(email);
+      if (!u || u.role !== role) return res.status(401).json({ error: `Invalid username. No ${role} account uses this email.`, code: 'invalid_username' });
+      if (!checkId(id, u.id_hash)) return res.status(401).json({ error: `Invalid ${idName} for this username.`, code: 'invalid_id' });
       return res.status(200).json({ user: pub(u) });
     }
     return res.status(400).json({ error: 'Bad request.' });
