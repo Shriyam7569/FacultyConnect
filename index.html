@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/intro.css">
 <link rel="stylesheet" href="css/polish.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/auth.css">
 <script>try{var m=localStorage.getItem('fc_mode');if(m==='dark')document.documentElement.setAttribute('data-mode','dark');}catch(e){}</script>
 </head>
 <body>
@@ -40,19 +41,41 @@
   </section>
   <section id="login-form-side">
     <div class="login-card">
-      <span class="kicker">Welcome back</span>
-      <h2 class="x3d" data-drop>Step into campus.</h2>
-      <p class="sub">Choose a view to explore the live academic network. This is a project demo — no password needed.</p>
-      <div class="role-tabs" role="tablist" aria-label="Sign in as">
-        <button class="role-tab active" id="tab-student" role="tab" onclick="setLoginRole('student')">Student</button>
-        <button class="role-tab" id="tab-faculty" role="tab" onclick="setLoginRole('faculty')">Faculty</button>
+      <div class="role-tabs" role="tablist" aria-label="Account type">
+        <button class="role-tab active" id="tab-student" role="tab" type="button" onclick="setLoginRole('student')">Student</button>
+        <button class="role-tab" id="tab-faculty" role="tab" type="button" onclick="setLoginRole('faculty')">Faculty</button>
       </div>
-      <div class="field"><label for="login-name">Your name</label><input id="login-name" type="text" placeholder="e.g. Ritika Sood" autocomplete="name"></div>
-      <div class="field"><label for="login-id" id="login-id-label">Roll number</label><input id="login-id" type="text" placeholder="e.g. 102203045"></div>
-      <div class="field faculty-picker" id="faculty-picker-field"><label for="faculty-picker">Which profile are you managing?</label><select id="faculty-picker"></select></div>
-      <button class="btn btn-dark btn-block btn-split" onclick="doLogin()"><span>Continue</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
+
+      <!-- SIGN IN -->
+      <form id="signin-view" class="auth-view" novalidate onsubmit="event.preventDefault(); doLogin();">
+        <span class="kicker">Welcome back</span>
+        <h2>Sign in.</h2>
+        <p class="sub" id="signin-sub">Use your university email and roll number.</p>
+        <div class="auth-error hidden" id="signin-error" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></div>
+        <div class="field"><label for="login-email">Username</label><input id="login-email" type="email" inputmode="email" placeholder="e.g. rsood_be22@thapar.edu" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><label for="login-id" id="login-id-label">Roll number</label><input id="login-id" type="text" placeholder="e.g. 102203045" autocomplete="current-password" spellcheck="false"></div>
+        <button class="btn btn-dark btn-block btn-split" id="signin-btn" type="submit"><span>Sign in</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
+        <div class="auth-or"><span>or</span></div>
+        <button class="btn btn-ghost btn-block" type="button" id="demo-btn" onclick="demoLogin()">Continue with demo student account</button>
+        <p class="auth-switch">New to FacultyConnect? <button type="button" class="link-btn" onclick="showAuthView('signup')">Create an account</button></p>
+      </form>
+
+      <!-- SIGN UP -->
+      <form id="signup-view" class="auth-view hidden" novalidate onsubmit="event.preventDefault(); doSignup();">
+        <span class="kicker">New here</span>
+        <h2>Create account.</h2>
+        <p class="sub" id="signup-sub">Sign up once, then sign in with your email and roll number.</p>
+        <div class="auth-error hidden" id="signup-error" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></div>
+        <div class="field"><label for="su-name">Full name</label><input id="su-name" type="text" placeholder="e.g. Ritika Sood" autocomplete="name"></div>
+        <div class="field"><label for="su-email">University email</label><input id="su-email" type="email" inputmode="email" placeholder="e.g. rsood_be22@thapar.edu" autocomplete="email" autocapitalize="off" spellcheck="false"><small class="field-hint" id="su-email-hint"></small></div>
+        <div class="field"><label for="su-id" id="su-id-label">Roll number</label><input id="su-id" type="text" placeholder="e.g. 102203045" autocomplete="new-password" spellcheck="false"></div>
+        <div class="field faculty-picker" id="faculty-picker-field"><label for="faculty-picker">Which profile do you manage?</label><select id="faculty-picker"></select></div>
+        <button class="btn btn-dark btn-block btn-split" id="signup-btn" type="submit"><span>Create account</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
+        <p class="auth-switch">Already have an account? <button type="button" class="link-btn" onclick="showAuthView('signin')">Sign in</button></p>
+      </form>
+
       <p class="login-presence-line"><span class="live-dot" aria-hidden="true"></span><span><span id="login-presence">connecting…</span> people are exploring right now</span></p>
-      <p class="login-footnote">By continuing you agree this is a prototype — nothing here is a real Thapar login.</p>
+      <p class="login-footnote">Student project — not an official Thapar login. Don't reuse a real password here.</p>
     </div>
   </section>
 </div>

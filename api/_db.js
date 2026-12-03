@@ -2,7 +2,7 @@
 // With global.__FC_MEM = true an in-memory store is used (for tests only).
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 let sql = null, ready = null;
-const mem = { docs: new Map(), files: new Map() };
+const mem = { docs: new Map(), files: new Map(), users: new Map() };
 
 function enabled() { return !!global.__FC_MEM || !!url; }
 
@@ -11,6 +11,7 @@ async function init() {
   if (!sql) { const { neon } = require('@neondatabase/serverless'); sql = neon(url); }
   if (!ready) ready = (async () => {
     await sql`CREATE TABLE IF NOT EXISTS fc_docs (scope text NOT NULL, k text NOT NULL, v jsonb NOT NULL, updated timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (scope, k))`;
+    await sql`CREATE TABLE IF NOT EXISTS fc_users (email text PRIMARY KEY, role text NOT NULL, name text NOT NULL, id_hash text NOT NULL, profile_id text, created timestamptz NOT NULL DEFAULT now())`;
     await sql`CREATE TABLE IF NOT EXISTS fc_files (id text PRIMARY KEY, name text, mime text, size integer, b64 text NOT NULL, created timestamptz NOT NULL DEFAULT now())`;
   })();
   await ready;
@@ -45,4 +46,18 @@ async function getFile(id) {
   const r = await sql`SELECT name, mime, size, b64 FROM fc_files WHERE id = ${id}`;
   return r.length ? r[0] : null;
 }
-module.exports = { enabled, getDoc, getScope, putDoc, putFile, getFile };
+async function getUser(email) {
+  await init();
+  if (global.__FC_MEM) return mem.users.get(email) || null;
+  const r = await sql`SELECT email, role, name, id_hash, profile_id FROM fc_users WHERE email = ${email}`;
+  return r.length ? r[0] : null;
+}
+// returns false when the email is already registered
+async function addUser(u) {
+  await init();
+  if (global.__FC_MEM) { if (mem.users.has(u.email)) return false; mem.users.set(u.email, u); return true; }
+  const r = await sql`INSERT INTO fc_users (email, role, name, id_hash, profile_id) VALUES (${u.email}, ${u.role}, ${u.name}, ${u.id_hash}, ${u.profile_id})
+                      ON CONFLICT (email) DO NOTHING RETURNING email`;
+  return r.length > 0;
+}
+module.exports = { enabled, getDoc, getScope, putDoc, putFile, getFile, getUser, addUser };

@@ -1,0 +1,21 @@
+/* FacultyConnect — sign in / sign up card */
+.login-card .role-tabs{margin-bottom:30px;}
+.auth-view h2{font-size:clamp(40px,4.6vw,58px);}
+.auth-view>.sub{margin-bottom:26px;}
+.auth-error{display:flex;align-items:flex-start;gap:10px;margin:0 0 22px;padding:12px 14px;background:rgba(194,59,52,.08);border:1px solid rgba(194,59,52,.45);border-left:4px solid #C23B34;color:#8E211B;font-size:14.5px;line-height:1.45;}
+.auth-error .ic{width:18px;height:18px;flex-shrink:0;margin-top:1px;stroke:#C23B34;}
+.auth-error.shake{animation:authShake .38s ease;}
+@keyframes authShake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+#login-screen .field.invalid label{color:#B3312A;}
+#login-screen .field.invalid input,#login-screen .field.invalid select{border-bottom-color:#C23B34;box-shadow:0 1px 0 0 #C23B34;}
+.field-hint{display:block;min-height:0;margin-top:6px;font-size:12.5px;color:#B3312A;}
+.field-hint:empty{display:none;}
+.auth-view .field{margin-bottom:20px;}
+.auth-or{display:flex;align-items:center;gap:14px;margin:18px 0;color:var(--ink-3);font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line);}
+#demo-btn{justify-content:center;}
+.auth-switch{margin:20px 0 0;font-size:14.5px;color:var(--ink-2);}
+.auth-switch .link-btn{font-size:14.5px;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);}
+.btn.busy{opacity:.7;cursor:progress;}
+.login-card .login-presence-line{margin-top:26px;}
+@media (prefers-reduced-motion:reduce){.auth-error.shake{animation:none;}}
